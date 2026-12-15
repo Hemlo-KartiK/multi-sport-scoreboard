@@ -1,16 +1,23 @@
 #include "ScoreboardServer.h"
 #include <fstream>
 #include <iostream>
+#include <filesystem>
+#include <vector>
+#include <stdexcept>
 
 #if defined(_WIN32)
+    #include <windows.h>
     #include <direct.h>
     #define PLATFORM_CHDIR _chdir
-    #define PLATFORM_CWD _getcwd
     #define PATH_SEP '\\'
+#elif defined(__APPLE__)
+    #include <unistd.h>
+    #include <mach-o/dyld.h>
+    #define PLATFORM_CHDIR chdir
+    #define PATH_SEP '/'
 #else
     #include <unistd.h>
     #define PLATFORM_CHDIR chdir
-    #define PLATFORM_CWD getcwd
     #define PATH_SEP '/'
 #endif
 
@@ -19,28 +26,50 @@ ScoreboardServer::ScoreboardServer() : currentSport(nullptr) {
     // static assets are found no matter which directory the server is
     // launched from. The executable sits next to the public/ directory in the
     // repository layout (main.exe / main at the root, public/ as its sibling).
-    publicDir = "./public";
+
+    string executablePath;
+
     #if defined(_WIN32)
-        char exePath[MAX_PATH];
-        if (GetModuleFileNameA(nullptr, exePath, MAX_PATH) > 0) {
-            string dir(exePath);
-            size_t pos = dir.find_last_of("/\\");
-            if (pos != string::npos) dir = dir.substr(0, pos);
-            PLATFORM_CHDIR(dir.c_str());
+        vector<char> exePath(32768);
+        DWORD length = GetModuleFileNameA(nullptr, exePath.data(), static_cast<DWORD>(exePath.size()));
+
+        if (length == 0 || length >= exePath.size()) {
+            throw runtime_error("Unable to determine executable path.");
         }
+
+        executablePath = string(exePath.data(), length);
+
+    #elif defined(__APPLE__)
+        uint32_t size = 0;
+        _NSGetExecutablePath(nullptr, &size);
+
+        vector<char> exePath(size);
+
+        if (_NSGetExecutablePath(exePath.data(), &size) != 0) {
+            throw runtime_error("Unable to determine executable path.");
+        }
+
+        executablePath = string(exePath.data());
+
     #else
-        char cwd[4096];
-        if (PLATFORM_CWD(cwd, sizeof(cwd)) != nullptr) {
-            string cwdStr(cwd);
-            size_t pos = cwdStr.find("/main");
-            if (pos == string::npos) {
-                pos = cwdStr.find("/main.exe");
-            }
-            if (pos != string::npos) {
-                PLATFORM_CHDIR(cwdStr.substr(0, pos).c_str());
-            }
+        vector<char> exePath(4096);
+        ssize_t length = readlink("/proc/self/exe", exePath.data(), exePath.size());
+
+        if (length <= 0 || static_cast<size_t>(length) >= exePath.size()) {
+            throw runtime_error("Unable to determine executable path.");
         }
+
+        executablePath = string(exePath.data(), length);
     #endif
+
+    filesystem::path executableDir = filesystem::absolute(executablePath).parent_path();
+
+    publicDir = (executableDir / "public").lexically_normal().string();
+
+    // Change to the executable's directory so relative data files such as
+    // scores.csv continue to work regardless of the launch directory.
+    PLATFORM_CHDIR(executableDir.string().c_str());
+
     setupRoutes();
 }
 

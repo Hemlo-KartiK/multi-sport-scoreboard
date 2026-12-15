@@ -19,8 +19,7 @@ class ScoreboardServer {
     httplib::Server svr;
     unique_ptr<Sport> currentSport;
 
-    // Absolute path to the public/ directory (sibling of the executable),
-    // so static assets are found regardless of the current working directory.
+    // Absolute path to the public/ directory, resolved relative to the executable.
     string publicDir;
 
 public:

@@ -23,19 +23,36 @@ A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP
 ## Getting Started
 
 ### Prerequisites
-- A C++11 compliant compiler (g++/MinGW on Windows).
+- A C++17 compliant compiler (GCC/MinGW on Windows, Linux, or macOS).
 
-### Build (Windows / MinGW)
+## Build
 
-Run the following command from the project root:
+Run the following commands from the project root.
+
+### Windows / MinGW
 
 ```powershell
-g++ -std=c++11 -pthread -Iinclude -Ithird_party src/*.cpp -o main.exe -lws2_32 -D_WIN32_WINNT=0x0A00
+g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main.exe -lws2_32 -D_WIN32_WINNT=0x0A00
 ```
 
-### Run
+### Linux / macOS
+
+```bash
+g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main
+```
+
+## Run
+
+### Windows
+
 ```powershell
-./main.exe
+.\main.exe
+```
+
+### Linux / macOS
+
+```bash
+./main
 ```
 
 - The server serves `public/index.html` regardless of the launch directory.
@@ -50,12 +67,12 @@ g++ -std=c++11 -pthread -Iinclude -Ithird_party src/*.cpp -o main.exe -lws2_32 -
 - **GET /abandon**: Abandon the current game and archive it with remark `Abandoned`.
 - **GET /history**: Returns archived games as JSON (reads from `scores.csv`).
 
-- Default server address: `http://localhost:8080`. `main.cpp` launches the default browser automatically shortly after startup.
+- Default server address: `http://localhost:8080`. `src/main.cpp` launches the default browser automatically shortly after startup.
 
 ## Development Notes
 
-- The main entry is `main.cpp` and sport logic resides in the corresponding header files. The design favors small, focused modules for each sport and a thin server wrapper to present scores via HTTP.
-- To add a new sport: implement a new header that follows the interface patterns in `Sport.h` and register it in `main.cpp`.
+- The main entry point is `src/main.cpp`, and sport logic resides in the corresponding implementation files in `src/`, with declarations in `include/`. The design favors small, focused modules and a thin server wrapper to present scores via HTTP.
+- To add a new sport: implement a new class following the interface patterns in `include/Sport.h` and register it in the appropriate server logic.
 
 ## Troubleshooting
 
