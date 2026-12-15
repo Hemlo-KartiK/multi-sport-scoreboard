@@ -25,9 +25,8 @@ Issues are tagged along three axes:
 
 ## Local setup
 
-> **Note:** the project currently only documents a Windows/MinGW build (see the CMake issue above; that's exactly what it's meant to fix). On Linux/macOS you can build directly with g++, see below.
-
 1. **Fork** this repository to your own GitHub account (the "Fork" button, top right of the repo page). You don't have push access to `ManOfDiamond/multi-sport-scoreboard` directly, so all work happens on your fork.
+
 2. Clone **your fork**, not the original:
 
 ```bash
@@ -40,17 +39,21 @@ git remote add upstream https://github.com/ManOfDiamond/multi-sport-scoreboard
 
 3. Build and run:
 
-```bash
-# Windows (MinGW):
-g++ -g main.cpp -o main.exe -lws2_32 -D_WIN32_WINNT=0x0A00
-./main.exe
+**Windows (MinGW):**
 
-# Linux / macOS:
-g++ -g main.cpp -o main -pthread
+```powershell
+g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main.exe -lws2_32 -D_WIN32_WINNT=0x0A00
+.\main.exe
+```
+
+**Linux / macOS:**
+
+```bash
+g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main
 ./main
 ```
 
-This opens a browser automatically at `http://localhost:8080`. If a CMake build has landed by the time you read this, prefer that, check `README.md` for the current instructions.
+This opens a browser automatically at `http://localhost:8080`.
 
 ## Project layout
 
