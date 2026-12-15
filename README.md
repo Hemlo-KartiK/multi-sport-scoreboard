@@ -28,27 +28,14 @@ A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP
 
 ### Prerequisites
 
-- A C++ compiler (g++/MinGW on Windows is used in the provided tasks).
+- A C++17 compatible compiler (GCC, Clang, or MSVC)
+- [CMake](https://cmake.org/) (version 3.14 or higher)
 
-### Build (Windows / MinGW)
+### Build (Cross-Platform with CMake)
 
-Use the provided VS Code task or run the following command in a terminal from the project root:
-
-```powershell
-"C:\Program Files\mingw64\bin\g++.exe" -g "main.cpp" -o "main.exe" -lws2_32 -D_WIN32_WINNT=0x0A00
-```
-
-Notes:
-- The `-lws2_32` link flag is required on Windows for sockets.
-- The `_WIN32_WINNT` macro enables modern Windows networking APIs when building with MinGW.
-
-### Run
-
-Start the executable from the project root (the server will print its bind address and port):
-
-```powershell
-./main.exe
-```
+1. Configure the build directory from the project root:
+   ```bash
+   cmake -G "MinGW Makefiles" -B build
 
 - The server serves `index.html`; open the URL printed by the program in your browser to access the web UI.
 - The program writes logs to [server_out.txt](server_out.txt) and updates [scores.csv](scores.csv) as games progress.
