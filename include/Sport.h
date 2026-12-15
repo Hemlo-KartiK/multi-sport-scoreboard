@@ -15,10 +15,10 @@ protected:
     int team2Score;
     string winnerName;
     bool abandoned;
-    bool archived; 
+    bool archived;
 
 public:
-    Sport(string t1, string t2) : team1Name(t1), team2Name(t2), team1Score(0), team2Score(0), winnerName(""), abandoned(false), archived(false) {}
+    Sport(string t1, string t2);
     virtual ~Sport() = default;
 
     virtual void updateScore(string team, int points) = 0;
@@ -36,9 +36,7 @@ public:
     virtual string getStatus() const { return ""; } // Additional status info
 
     // For console debugging
-    virtual void displayScore() const {
-        cout << team1Name << ": " << team1Score << " - " << team2Name << ": " << team2Score << endl;
-    }
+    virtual void displayScore() const;
 };
 
 #endif
