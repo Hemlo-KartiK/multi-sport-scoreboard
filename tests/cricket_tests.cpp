@@ -95,7 +95,7 @@ TEST_CASE("Cricket: innings transition via nextPhase", "[cricket]") {
     REQUIRE(c.getStatus().find("Innings 2") != string::npos);
 }
 
-TEST_CASE("Cricket: boundary cases - overs and legal ball counting interaction", "[cricket]") {
+TEST_CASE("Cricket: boundary cases - runs and wickets", "[cricket]") {
     // Test that scoring and wicket tracking works correctly
     Cricket c("Team A", "Team B");
     c.setToss("Team A", "Bat");
