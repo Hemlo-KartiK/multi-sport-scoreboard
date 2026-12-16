@@ -4,7 +4,21 @@ project(multi_sport_scoreboard CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(scoreboard main.cpp)
+add_executable(scoreboard
+    src/main.cpp
+    src/ArchiveManager.cpp
+    src/Badminton.cpp
+    src/Basketball.cpp
+    src/Cricket.cpp
+    src/Football.cpp
+    src/ScoreboardServer.cpp
+    src/Sport.cpp
+)
+
+target_include_directories(scoreboard PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/third_party
+)
 
 if(WIN32)
     target_compile_definitions(scoreboard PRIVATE _WIN32_WINNT=0x0A00)
