@@ -27,3 +27,9 @@ else()
     find_package(Threads REQUIRED)
     target_link_libraries(scoreboard PRIVATE Threads::Threads)
 endif()
+
+add_custom_command(TARGET scoreboard POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_SOURCE_DIR}/public"
+    "$<TARGET_FILE_DIR:scoreboard>/public"
+)
