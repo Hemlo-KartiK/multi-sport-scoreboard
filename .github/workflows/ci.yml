@@ -2,9 +2,9 @@ name: Build and Test
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [master, main]
   pull_request:
-    branches: [ master, main ]
+    branches: [master, main]
 
 jobs:
   build-and-test:
@@ -14,19 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install CMake
-        uses: ammaraskar/cmake-installer@v3
-        with:
-          cmake-version: '3.28'
-
       - name: Configure CMake
-        working-directory: .
-        run: cmake -G "MinGW Makefiles" -B build
+        run: cmake -S . -B build -A x64
 
       - name: Build
-        working-directory: .
-        run: cmake --build build --parallel
+        run: cmake --build build --config Release --parallel
 
       - name: Run tests
-        working-directory: .
-        run: ctest --output-on-failure --test-dir build
+        run: ctest --test-dir build -C Release --output-on-failure
