@@ -28,35 +28,13 @@ A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP
 
 ### Prerequisites
 
-- A C++17 compatible compiler (GCC, Clang, or MSVC)
+- A C++17 compatible compiler (MinGW/GCC on Windows, GCC/Clang on Linux/macOS)
 - [CMake](https://cmake.org/) (version 3.14 or higher)
 
-### Build (Cross-Platform with CMake)
+### Quick Start (Helper Scripts)
 
-1. Configure the build directory from the project root:
-   ```bash
-   cmake -G "MinGW Makefiles" -B build
+From the **project root directory**, you can build and launch the server in one step:
 
-- The server serves `index.html`; open the URL printed by the program in your browser to access the web UI.
-- The program writes logs to [server_out.txt](server_out.txt) and updates [scores.csv](scores.csv) as games progress.
-
-## HTTP Endpoints
-
-- **GET /scores**: Returns the current active game's data as JSON (`application/json`). If no game is active returns `{}`.
-- **POST /start**: Start a new game. Accepts form or query parameters: `sport` (Cricket|Football|Basketball|Badminton), `team1`, `team2`, optional `tossWin`, `choice`. Archives any previous active game before starting a new one.
-- **POST /update**: Update the active game's score. Parameters: `team` (team name) and `points` (integer). Returns updated game JSON. If the game ends, it is archived automatically.
-- **POST /nextphase**: Advance to the next phase (used for Cricket innings). Returns JSON status `{"status":"ok"}` on success.
-- **GET /abandon**: Abandon the current game and archive it with remark `Abandoned`.
-- **GET /history**: Returns archived games as JSON (reads from `scores.csv`).
-
-- Default server address: `http://localhost:8080`. `main.cpp` launches the default browser automatically shortly after startup.
-
-## Development Notes
-
-- The main entry is `main.cpp` and sport logic resides in the corresponding header files. The design favors small, focused modules for each sport and a thin server wrapper to present scores via HTTP.
-- To add a new sport: implement a new header that follows the interface patterns in `Sport.h` and register it in `main.cpp`.
-
-## Troubleshooting
-
-- If build fails with socket-related errors on Windows, ensure MinGW's `libws2_32` is available and that you are passing `-lws2_32`.
-- If the web UI does not load, check `server_out.txt` for the bound port and any error messages.
+- **Windows:**
+  ```powershell
+  .\run.bat
