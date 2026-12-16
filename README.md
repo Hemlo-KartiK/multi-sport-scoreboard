@@ -25,7 +25,7 @@ A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP
 ### Prerequisites
 
 - A C++17 compatible compiler (MinGW/GCC on Windows, GCC/Clang on Linux/macOS)
-- [CMake](https://cmake.org/) (version 3.14 or higher)
+- [CMake](https://cmake.org/) (version 3.16 or higher)
 
 ### Quick Start (Helper Scripts)
 
@@ -70,6 +70,26 @@ Notes:
 - CMake automatically links `ws2_32` and defines `_WIN32_WINNT=0x0A00` on Windows, and links `pthread` on Linux/macOS for `httplib.h`.
 - The server serves `public/index.html`; open the URL printed by the program (`http://localhost:8080`) in your browser to access the web UI.
 - The program writes logs to `server_out.txt` and updates `scores.csv` as games progress.
+
+### Running Tests
+
+The project uses [Catch2](https://github.com/catchorg/Catch2) for unit testing and CTest to discover and run the tests.
+
+From the project root directory:
+
+```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+The test suite covers:
+
+- **Cricket:** Scoring, wickets, all-out conditions, innings transitions, run chases, and overs/ball-counting boundaries.
+- **Badminton:** Scoring, win-by-two rules, deuce situations, and the 30-point cap.
+- **Basketball:** One-, two-, and three-point scoring, mixed scoring events, and win conditions.
+- **Football:** Goal scoring, win conditions, and behavior after game completion.
+- **ArchiveManager:** CSV persistence, history retrieval, repeated save/load cycles, and malformed CSV handling.
 
 ## HTTP Endpoints
 
