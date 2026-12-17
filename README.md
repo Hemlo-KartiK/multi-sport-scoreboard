@@ -1,6 +1,6 @@
 # Multi-Sport Scoreboard
 
-A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP API.
+A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP API. The project provides sport-specific scoring logic, CSV persistence, and an embedded HTTP server so scores can be viewed remotely via a simple web UI.
 
 **Highlights**
 - **Web UI / HTTP Server**: Embedded server implemented in `include/ScoreboardServer.h` and `src/ScoreboardServer.cpp` using the single-file `third_party/httplib.h`. The server serves `public/index.html` and exposes current scores.
@@ -23,40 +23,73 @@ A modular C++ scoreboard application with a web-based GUI and a lightweight HTTP
 ## Getting Started
 
 ### Prerequisites
-- A C++17 compliant compiler (GCC/MinGW on Windows, Linux, or macOS).
 
-## Build
+- A C++17 compatible compiler (MinGW/GCC on Windows, GCC/Clang on Linux/macOS)
+- [CMake](https://cmake.org/) (version 3.16 or higher)
 
-Run the following commands from the project root.
+### Quick Start (Helper Scripts)
 
-### Windows / MinGW
+From the **project root directory**, you can build and launch the server in one step:
 
-```powershell
-g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main.exe -lws2_32 -D_WIN32_WINNT=0x0A00
-```
+- **Windows:**
+  ```powershell
+  .\run.bat
+  ```
+- **Linux / macOS:**
+  ```bash
+  ./run.sh
+  ```
 
-### Linux / macOS
+### Manual Build & Run
+
+> **Important:** Always run the compiled executable from the **project root directory** (not from inside `build/`). The server looks for `public/index.html` and `scores.csv` relative to the project root—running it from `build/` will cause the frontend UI to fail to load.
+
+#### Windows (MinGW)
+1. Configure and build:
+   ```powershell
+   cmake -G "MinGW Makefiles" -B build
+   cmake --build build
+   ```
+2. Run from the project root:
+   ```powershell
+   .\build\scoreboard.exe
+   ```
+
+#### Linux / macOS
+1. Configure and build:
+   ```bash
+   cmake -G "Unix Makefiles" -B build
+   cmake --build build
+   ```
+2. Run from the project root:
+   ```bash
+   ./build/scoreboard
+   ```
+
+Notes:
+- CMake automatically links `ws2_32` and defines `_WIN32_WINNT=0x0A00` on Windows, and links `pthread` on Linux/macOS for `httplib.h`.
+- The server serves `public/index.html`; open the URL printed by the program (`http://localhost:8080`) in your browser to access the web UI.
+- The program writes logs to `server_out.txt` and updates `scores.csv` as games progress.
+
+### Running Tests
+
+The project uses [Catch2](https://github.com/catchorg/Catch2) for unit testing and CTest to discover and run the tests.
+
+From the project root directory:
 
 ```bash
-g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
-## Run
+The test suite covers:
 
-### Windows
-
-```powershell
-.\main.exe
-```
-
-### Linux / macOS
-
-```bash
-./main
-```
-
-- The server serves `public/index.html` regardless of the launch directory.
-- The program updates `scores.csv` as games progress.
+- **Cricket:** Scoring, wickets, all-out conditions, innings transitions, run chases, and overs/ball-counting boundaries.
+- **Badminton:** Scoring, win-by-two rules, deuce situations, and the 30-point cap.
+- **Basketball:** One-, two-, and three-point scoring, mixed scoring events, and win conditions.
+- **Football:** Goal scoring, win conditions, and behavior after game completion.
+- **ArchiveManager:** CSV persistence, history retrieval, repeated save/load cycles, and malformed CSV handling.
 
 ## HTTP Endpoints
 
@@ -71,10 +104,10 @@ g++ -std=c++17 -pthread -Iinclude -Ithird_party src/*.cpp -o main
 
 ## Development Notes
 
-- The main entry point is `src/main.cpp`, and sport logic resides in the corresponding implementation files in `src/`, with declarations in `include/`. The design favors small, focused modules and a thin server wrapper to present scores via HTTP.
-- To add a new sport: implement a new class following the interface patterns in `include/Sport.h` and register it in the appropriate server logic.
+- The main entry is `src/main.cpp` and sport logic resides in the corresponding `include/` and `src/` files. The design favors small, focused modules for each sport and a thin server wrapper to present scores via HTTP.
+- To add a new sport: implement new header and source files in `include/` and `src/` following the interface patterns in `include/Sport.h` and register it in `src/main.cpp`.
 
 ## Troubleshooting
 
-- If build fails with socket-related errors on Windows, ensure MinGW's `libws2_32` is available and that you are passing `-lws2_32`.
-- If the web UI does not load, check `server_out.txt` for the bound port and any error messages.
+- If build fails with socket-related errors on Windows, ensure MinGW's `libws2_32` is available and CMake is linking `ws2_32`.
+- If the web UI shows a connection/frontend error, make sure you launched `./build/scoreboard` (or `.\build\scoreboard.exe`) from the **project root folder** where `public/index.html` is located, and check `server_out.txt` for any error messages.
