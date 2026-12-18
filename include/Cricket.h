@@ -15,6 +15,7 @@ class Cricket : public Sport {
 
 public:
     Cricket(string t1, string t2);
+    unique_ptr<Sport> clone() const override;
 
     // Configure toss and initial batting team
     void setToss(string winner, string choice);

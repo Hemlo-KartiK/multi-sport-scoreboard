@@ -22,3 +22,11 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Run Undo/Redo API regression tests
+        timeout-minutes: 2
+        run: python tests/undo_redo_api.py build/Release/scoreboard.exe

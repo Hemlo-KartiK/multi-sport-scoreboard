@@ -30,3 +30,6 @@ string Football::getJson() const {
     ss << "}";
     return ss.str();
 }
+unique_ptr<Sport> Football::clone() const {
+    return make_unique<Football>(*this);
+}

@@ -51,7 +51,12 @@
             0% { transform: scale(0.8); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
-    </style>
+        #undo-btn:disabled,
+        #redo-btn:disabled {
+        background: #444;
+        color: #888;
+        cursor: not-allowed;
+}   </style>
 </head>
 <body>
 
@@ -86,6 +91,8 @@
         <h3 id="game-status" style="color: #4caf50;"></h3>
         <div id="game-controls-bar" style="margin-bottom: 20px;">
             <button id="btn-abandon" onclick="abandonGame()" style="background: #e53935; display: none;">Abandon Game</button>
+            <button type="button" id="undo-btn" onclick="undoAction()" disabled>Undo</button>
+            <button type="button" id="redo-btn" onclick="redoAction()" disabled>Redo</button>
             <button id="btn-finish-innings" onclick="finishInnings()" style="background: #ff9800; display: none;">Finish Innings</button>
             <button id="btn-newgame" onclick="resetGame()" style="background: #43a047; display: none;">Start New Game</button>
         </div>
@@ -172,6 +179,8 @@
             
             // Show Abandon, Hide New Game
             document.getElementById('btn-abandon').style.display = 'inline-block';
+            document.getElementById('undo-btn').disabled = true;
+            document.getElementById('redo-btn').disabled = true;
             document.getElementById('btn-newgame').style.display = 'none';
             
             if (currentSport === 'Cricket') {
@@ -254,14 +263,32 @@
             await fetch('/update?team=' + encodeURIComponent(team) + '&points=' + points, { method: 'POST' });
             pollScore();
         }
+        async function undoAction() {
+            const res = await fetch('/undo', { method: 'POST' });
+            if (!res.ok) {
+                console.warn('Undo unavailable');
+            }
+            await pollScore();
+        }
+
+        async function redoAction() {
+            const res = await fetch('/redo', { method: 'POST' });
+            if (!res.ok) {
+                console.warn('Redo unavailable');
+            }
+            await pollScore();
+        }
 
         async function pollScore() {
             try {
                 const res = await fetch('/scores');
                 const data = await res.json();
-                
+
                 // If backend has no sport, do nothing
                 if(!data.sport) return;
+
+                document.getElementById('undo-btn').disabled = !data.canUndo;
+                document.getElementById('redo-btn').disabled = !data.canRedo;
 
                 if(data.score1 !== undefined) {
                      document.getElementById('t1-score').innerText = data.score1 + (data.wickets1 !== undefined ? '/' + data.wickets1 : '');
