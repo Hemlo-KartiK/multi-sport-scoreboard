@@ -4,6 +4,7 @@
 #include <string>
 #include <iostream>
 #include <vector>
+#include <memory>
 
 using namespace std;
 
@@ -21,6 +22,7 @@ public:
     Sport(string t1, string t2);
     virtual ~Sport() = default;
 
+    virtual unique_ptr<Sport> clone() const = 0;
     virtual void updateScore(string team, int points) = 0;
     virtual string getJson() const = 0; // Return JSON representation
     virtual string getName() const = 0; // Return Sport Name

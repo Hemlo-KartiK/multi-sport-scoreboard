@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <vector>
 #include <stdexcept>
+#include <utility>
 
 #if defined(_WIN32)
     #include <windows.h>
@@ -109,16 +110,16 @@ void ScoreboardServer::setupRoutes() {
     });
 
     svr.Get("/scores", [this](const httplib::Request&, httplib::Response& res) {
-        lock_guard<mutex> lock(stateMutex_);
+        lock_guard<mutex> lock(matchMutex);
         if (currentSport) {
-            res.set_content(currentSport->getJson(), "application/json");
+            res.set_content(getStateJson(), "application/json");
         } else {
             res.set_content("{}", "application/json");
         }
     });
 
     svr.Get("/abandon", [this](const httplib::Request&, httplib::Response& res) {
-        lock_guard<mutex> lock(stateMutex_);
+        lock_guard<mutex> lock(matchMutex);
         if (currentSport && !currentSport->isAbandoned() && currentSport->getWinner().empty()) {
             currentSport->abandon();
             if (!currentSport->isArchived()) {
@@ -137,7 +138,7 @@ void ScoreboardServer::setupRoutes() {
     });
 
     svr.Get("/history", [this](const httplib::Request&, httplib::Response& res) {
-        lock_guard<mutex> lock(stateMutex_);
+        lock_guard<mutex> lock(matchMutex);
         res.set_content(ArchiveManager::readHistory(), "application/json");
     });
 
@@ -158,7 +159,7 @@ void ScoreboardServer::setupRoutes() {
             return;
         }
 
-        lock_guard<mutex> lock(stateMutex_);
+        lock_guard<mutex> lock(matchMutex);
         if (currentSport) {
             // Archive previous game if not already archived
             if (!currentSport->isArchived()) {
@@ -183,37 +184,46 @@ void ScoreboardServer::setupRoutes() {
         else if (sport == "Football") currentSport = make_unique<Football>(t1, t2);
         else if (sport == "Basketball") currentSport = make_unique<Basketball>(t1, t2);
         else if (sport == "Badminton") currentSport = make_unique<Badminton>(t1, t2);
-       res.set_content("{\"status\":\"started\",\"sport\":\"" + sport + "\"}", "application/json");
+
+        clearHistory();
+        res.set_content("{\"status\":\"started\",\"sport\":\"" + sport + "\"}", "application/json");
     });
 
     // Endpoint for Finish Innings (Next Phase)
     svr.Post("/nextphase", [this](const httplib::Request&, httplib::Response& res) {
-        lock_guard<mutex> lock(stateMutex_);
-        
+        lock_guard<mutex> lock(matchMutex);
+
         if (!currentSport) {
             sendError(res, 404, "No active game");
             return;
         }
         if (currentSport->getName() != "Cricket" || !currentSport->getWinner().empty() || currentSport->isAbandoned()) {
-    
             sendError(res, 409, "Cannot advance phase for the current game state");
             return;
         }
+
+        // Preserve the current state so the phase change can be undone
+        auto previous = currentSport->clone();
+
         currentSport->nextPhase();
+
+        if (previous->getJson() != currentSport->getJson()) {
+            recordAction(move(previous));
+        }
         res.set_content("{\"status\":\"ok\"}", "application/json");
     });
 
     svr.Post("/update", [this](const httplib::Request& req, httplib::Response& res) {
-
         string team = req.get_param_value("team");
         string pts = req.get_param_value("points");
         if (team.empty() || pts.empty()) {
             sendError(res, 400, "Missing required fields: team and points.");
             return;
         }
-        int points=0;
+
+        int points = 0;
         try {
-           size_t parsedChars = 0;
+            size_t parsedChars = 0;
             points = stoi(pts, &parsedChars);
             if (parsedChars != pts.size()) {
                 sendError(res, 400, "Invalid points value: must be an integer.");
@@ -229,18 +239,28 @@ void ScoreboardServer::setupRoutes() {
             return;
         }
 
-        lock_guard<mutex> lock(stateMutex_);
+        lock_guard<mutex> lock(matchMutex);
         if (!currentSport) {
             sendError(res, 404, "No active game");
             return;
         }
-        if (currentSport->isAbandoned() || !currentSport->getWinner().empty()) {
+        if (currentSport->isArchived() || currentSport->isAbandoned() || !currentSport->getWinner().empty()) {
             sendError(res, 409, "Cannot update score: game has already ended");
             return;
         }
 
+        // Preserve the current state
+        auto previous = currentSport->clone();
+
+        // Perform the scoring operation
         currentSport->updateScore(team, points);
 
+        // Save history only if the state changed
+        if (previous->getJson() != currentSport->getJson()) {
+            recordAction(move(previous));
+        }
+
+        // Real-time archiving if game ends
         if (!currentSport->getWinner().empty() && !currentSport->isArchived()) {
             ArchiveManager::writeCSV(
                 currentSport->getName(),
@@ -251,7 +271,39 @@ void ScoreboardServer::setupRoutes() {
             currentSport->setArchived();
         }
 
-        res.set_content(currentSport->getJson(), "application/json");
+        res.set_content(getStateJson(), "application/json");
+    });
+
+    svr.Post("/undo", [this](const httplib::Request&, httplib::Response& res) {
+        lock_guard<mutex> lock(matchMutex);
+
+        if (!currentSport ||
+            currentSport->isArchived() ||
+            currentSport->isAbandoned() ||
+            !undoLastAction()) {
+
+            res.status = 409;
+            res.set_content("{\"error\":\"Cannot undo\"}", "application/json");
+            return;
+        }
+
+        res.set_content(getStateJson(), "application/json");
+    });
+
+    svr.Post("/redo", [this](const httplib::Request&, httplib::Response& res) {
+        lock_guard<mutex> lock(matchMutex);
+
+        if (!currentSport ||
+            currentSport->isArchived() ||
+            currentSport->isAbandoned() ||
+            !redoLastAction()) {
+
+            res.status = 409;
+            res.set_content("{\"error\":\"Cannot redo\"}", "application/json");
+            return;
+        }
+
+        res.set_content(getStateJson(), "application/json");
     });
 }
 string ScoreboardServer::getParam(const string& body, const string& key) {
@@ -266,4 +318,64 @@ string ScoreboardServer::getParam(const string& body, const string& key) {
     // Decode URL encoding if necessary (simplified: replace + with space)
     for (auto& c : val) if(c == '+') c = ' ';
     return val;
+}
+void ScoreboardServer::recordAction(unique_ptr<Sport> previous) {
+    undoStack.push(move(previous));
+    while (!redoStack.empty()) {
+        redoStack.pop();
+    }
+}
+
+bool ScoreboardServer::undoLastAction() {
+    if (!currentSport || undoStack.empty()) {
+        return false;
+    }
+    redoStack.push(move(currentSport));
+    currentSport = move(undoStack.top());
+    undoStack.pop();
+    return true;
+}
+
+bool ScoreboardServer::redoLastAction() {
+    if (!currentSport || redoStack.empty()) {
+        return false;
+    }
+    undoStack.push(move(currentSport));
+    currentSport = move(redoStack.top());
+    redoStack.pop();
+    return true;
+}
+
+void ScoreboardServer::clearHistory() {
+    while (!undoStack.empty()) {
+        undoStack.pop();
+    }
+    while (!redoStack.empty()) {
+        redoStack.pop();
+    }
+}
+string ScoreboardServer::getStateJson() const {
+    if (!currentSport) {
+        return "{}";
+    }
+
+    string json = currentSport->getJson();
+
+    bool active = !currentSport->isArchived()
+               && !currentSport->isAbandoned();
+
+    bool canUndo = active && !undoStack.empty();
+    bool canRedo = active && !redoStack.empty();
+
+    json.pop_back(); // Remove closing bracket }
+
+    json += ",\"canUndo\":";
+    json += canUndo ? "true" : "false";
+
+    json += ",\"canRedo\":";
+    json += canRedo ? "true" : "false";
+
+    json += "}";
+
+    return json;
 }

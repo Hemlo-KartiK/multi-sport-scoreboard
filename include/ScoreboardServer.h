@@ -12,6 +12,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <stack>
 #include <mutex>
 
 using namespace std;
@@ -19,7 +20,9 @@ using namespace std;
 class ScoreboardServer {
     httplib::Server svr;
     unique_ptr<Sport> currentSport;
-    mutable std::mutex stateMutex_;
+    stack<unique_ptr<Sport>> undoStack;
+    stack<unique_ptr<Sport>> redoStack;
+    mutex matchMutex;
     // Absolute path to the public/ directory, resolved relative to the executable.
     string publicDir;
 public:
@@ -30,6 +33,11 @@ private:
     void setupRoutes();
     string getParam(const string& body, const string& key);
     void sendError(httplib::Response& res, int status, const std::string& message);
+    void recordAction(unique_ptr<Sport> previous);
+    bool undoLastAction();
+    bool redoLastAction();
+    void clearHistory();
+    string getStateJson() const;
 };
 
 #endif

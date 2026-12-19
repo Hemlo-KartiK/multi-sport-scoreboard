@@ -35,3 +35,6 @@ string Badminton::getJson() const {
     ss << "}";
     return ss.str();
 }
+unique_ptr<Sport> Badminton::clone() const {
+    return make_unique<Badminton>(*this);
+}
